@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: audit-agent
+
+  # --- Phase 2: PostgreSQL (pgvector image) ---
+  datasource:
+    url: jdbc:postgresql://localhost:5432/auditagent
+    username: audit
+    password: audit
+  sql:
+    init:
+      mode: always        # runs schema.sql (decisions table)
+
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      chat:
+        options:
+          model: gpt-4o-mini
+          temperature: 0.0
+      embedding:
+        options:
+          model: text-embedding-3-small   # 1536 dims
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: 1536
+        index-type: hnsw
+        distance-type: cosine_distance
+    # --- Phase 4: MCP server ---
+    mcp:
+      server:
+        name: audit-agent-tools
+        version: 0.4.0
+
+  # --- Phase 3: Kafka ---
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: audit-agent
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.lazoriks.auditagent.domain"
+        spring.json.value.default.type: "com.lazoriks.auditagent.domain.ExpenseClaim"
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+app:
+  kafka:
+    claims-topic: expense-claims
+
+logging:
+  level:
+    com.lazoriks.auditagent: INFO

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>AuditAgent dashboard</title>
+  <style>
+    :root { --ink:#1f2430; --muted:#6b7280; --line:#e5e7eb;
+            --approve:#15803d; --reject:#b91c1c; --escalate:#b45309; }
+    * { box-sizing:border-box; }
+    body { font:15px/1.5 system-ui,sans-serif; color:var(--ink); margin:0; background:#fafafa; }
+    header { padding:20px 24px; border-bottom:1px solid var(--line); background:#fff; }
+    h1 { font-size:18px; margin:0; }
+    .sub { color:var(--muted); font-size:13px; margin-top:2px; }
+    main { padding:24px; max-width:900px; margin:0 auto; }
+    .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:24px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+    .card .n { font-size:26px; font-weight:600; }
+    .card .l { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+    table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+    th,td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); font-size:13px; }
+    th { color:var(--muted); font-weight:600; }
+    .pill { padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600; }
+    .APPROVE { color:var(--approve); background:#dcfce7; }
+    .REJECT { color:var(--reject); background:#fee2e2; }
+    .ESCALATE { color:var(--escalate); background:#fef3c7; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AuditAgent dashboard</h1>
+    <div class="sub">Live decisions from the Kafka claim stream &middot; auto-refresh 4s</div>
+  </header>
+  <main>
+    <div class="cards" id="cards"></div>
+    <table>
+      <thead><tr><th>Claim</th><th>Employee</th><th>Category</th><th>Amount</th><th>Decision</th><th>When</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </main>
+  <script>
+    async function refresh() {
+      try {
+        const [m, d] = await Promise.all([
+          fetch('/api/metrics').then(r => r.json()),
+          fetch('/api/decisions').then(r => r.json())
+        ]);
+        const esc = m.total ? Math.round((m.escalate / m.total) * 100) : 0;
+        document.getElementById('cards').innerHTML = [
+          ['Total', m.total], ['Approved', m.approve],
+          ['Rejected', m.reject], ['Escalation rate', esc + '%']
+        ].map(([l, n]) => `<div class="card"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+        document.getElementById('rows').innerHTML = d.map(x => `
+          <tr><td>${x.claimId}</td><td>${x.employeeId}</td><td>${x.category ?? ''}</td>
+              <td>${x.amount ?? ''}</td>
+              <td><span class="pill ${x.decision}">${x.decision}</span></td>
+              <td>${x.decidedAt ?? ''}</td></tr>`).join('');
+      } catch (e) { /* backend not up yet */ }
+    }
+    refresh();
+    setInterval(refresh, 4000);
+  </script>
+</body>
+</html>
