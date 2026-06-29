@@ -1,0 +1,24 @@
+spring:
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      group-id: audit-agent
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.lazoriks.auditagent.domain"
+        spring.json.value.default.type: "com.lazoriks.auditagent.domain.ExpenseClaim"
+  ai:
+    mcp:
+      server:
+        enabled: true
+        name: audit-agent-tools
+        version: 0.2.0
+audit:
+  kafka:
+    claims-topic: expense-claims
+    results-topic: audit-results

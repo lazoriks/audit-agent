@@ -1,0 +1,7 @@
+spring:
+  ai:
+    mcp:
+      server:
+        enabled: true
+        name: audit-agent-tools
+        version: 0.2.0
