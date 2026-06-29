@@ -48,7 +48,7 @@ public class ClaimIndexer {
                                 .query(query)
                                 .topK(topK)
                                 .similarityThreshold(threshold)
-                                .filterExpression("employeeId == '" + claim.employeeId() + "'")
+                                .filterExpression("employeeId == '" + claim.employeeId().replace("'", "''") + "'")
                                 .build())
                 .stream()
                 .map(d -> String.valueOf(d.getMetadata().get("claimId")))

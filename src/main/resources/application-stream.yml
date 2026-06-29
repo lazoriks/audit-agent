@@ -12,7 +12,6 @@ spring:
       properties:
         spring.json.trusted.packages: "com.lazoriks.auditagent.domain"
         spring.json.value.default.type: "com.lazoriks.auditagent.domain.ExpenseClaim"
-audit:
+app:
   kafka:
     claims-topic: expense-claims
-    results-topic: audit-results

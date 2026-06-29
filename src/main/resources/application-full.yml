@@ -18,7 +18,6 @@ spring:
         enabled: true
         name: audit-agent-tools
         version: 0.2.0
-audit:
+app:
   kafka:
     claims-topic: expense-claims
-    results-topic: audit-results

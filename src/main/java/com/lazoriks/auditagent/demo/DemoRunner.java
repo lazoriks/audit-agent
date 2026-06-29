@@ -3,9 +3,8 @@ package com.lazoriks.auditagent.demo;
 import com.lazoriks.auditagent.agent.AuditAgent;
 import com.lazoriks.auditagent.domain.AuditResult;
 import com.lazoriks.auditagent.domain.ExpenseClaim;
-import com.lazoriks.auditagent.judge.DecisionJudge;
-import com.lazoriks.auditagent.judge.JudgeVerdict;
-import com.lazoriks.auditagent.metrics.AuditMetrics;
+import com.lazoriks.auditagent.eval.JudgeService;
+import com.lazoriks.auditagent.eval.Judgement;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -25,13 +24,11 @@ public class DemoRunner implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DemoRunner.class);
     private final AuditAgent agent;
-    private final DecisionJudge judge;
-    private final AuditMetrics metrics;
+    private final JudgeService judge;
 
-    public DemoRunner(AuditAgent agent, DecisionJudge judge, AuditMetrics metrics) {
+    public DemoRunner(AuditAgent agent, JudgeService judge) {
         this.agent = agent;
         this.judge = judge;
-        this.metrics = metrics;
     }
 
     @Override
@@ -46,12 +43,11 @@ public class DemoRunner implements CommandLineRunner {
 
         for (ExpenseClaim claim : samples) {
             AuditResult result = agent.audit(claim);
-            metrics.record(claim.claimId(), result);
-            JudgeVerdict verdict = judge.judge(claim, result);
-            log.info("\n=== {} ({}) ===\nDECISION: {}\nFLAGS: {}\nREASONING: {}\nJUDGE: score={} sound={} - {}\n",
+            Judgement judgement = judge.evaluate(claim, result);
+            log.info("\n=== {} ({}) ===\nDECISION: {}\nFLAGS: {}\nREASONING: {}\nJUDGE: score={} agrees={} - {}\n",
                     claim.claimId(), claim.description(),
                     result.decision(), result.flags(), result.reasoning(),
-                    verdict.score(), verdict.soundReasoning(), verdict.critique());
+                    judgement.score(), judgement.agrees(), judgement.critique());
         }
     }
 }
